@@ -2,6 +2,7 @@ package br.com.postechfiap.jlapppagamento.domain.webhook.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.NotBlank;
 
 
 public class WebhookDTO {
@@ -12,6 +13,7 @@ public class WebhookDTO {
   @JsonProperty("id_notificacao")
   private String idNotificacao;
 
+  @NotBlank
   @JsonProperty("tipo_evento")
   private String tipoEvento;
 

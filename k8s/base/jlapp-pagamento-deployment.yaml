@@ -63,6 +63,8 @@ spec:
             valueFrom: { secretKeyRef: { name: pagamento-db-secret, key: uri } }
           - name: MANAGEMENT_HEALTH_MONGO_ENABLED
             value: "false"
+          - name: WEBHOOK_SECRET
+            valueFrom: { secretKeyRef: { name: pagamento-webhook-secret, key: secret } }
           - name: SPRING_RABBITMQ_HOST
             valueFrom: { secretKeyRef: { name: shared-mq-secret, key: host } }
           - name: SPRING_RABBITMQ_PORT

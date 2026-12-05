@@ -54,7 +54,7 @@ jobs:
       - name: Update kubeconfig
         run: aws eks update-kubeconfig --region ${{ secrets.AWS_REGION }} --name jlapp-cluster-${{ inputs.environment }}
 
-      - name: Sync DB/MQ secrets from Secrets Manager
+      - name: Sync DB/MQ/webhook secrets from Secrets Manager
         run: |
           set -euo pipefail
           ENV="${{ inputs.environment }}"
@@ -102,6 +102,13 @@ jobs:
 
           kubectl create secret generic pagamento-db-secret \
             --from-literal=uri="${MONGO_URI}" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+          # HMAC do webhook (X-Webhook-Signature): segredo gerado no terraform
+          WEBHOOK_SECRET=$(aws secretsmanager get-secret-value --secret-id "jlapp-webhook-secret-${ENV}" --query SecretString --output text)
+          echo "::add-mask::${WEBHOOK_SECRET}"
+          kubectl create secret generic pagamento-webhook-secret \
+            --from-literal=secret="${WEBHOOK_SECRET}" \
             --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Set IRSA role arn in overlay

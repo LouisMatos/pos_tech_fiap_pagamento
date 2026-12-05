@@ -1,0 +1,3 @@
+# So nos testes (classpath:/config/ tem precedencia sobre o application.yml de main)
+webhook:
+  secret: segredo-de-teste

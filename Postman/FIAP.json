@@ -738,7 +738,20 @@
 									]
 								}
 							},
-							"response": []
+							"response": [],
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// HMAC-SHA256 do corpo com o segredo do webhook (X-Webhook-Signature)",
+											"const segredo = pm.collectionVariables.get('webhook_secret');",
+											"pm.request.headers.upsert({key: 'X-Webhook-Signature', value: CryptoJS.HmacSHA256(pm.request.body.raw, segredo).toString(CryptoJS.enc.Hex)});"
+										]
+									}
+								}
+							]
 						},
 						{
 							"name": "Webhook Copy",
@@ -768,7 +781,20 @@
 									]
 								}
 							},
-							"response": []
+							"response": [],
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// HMAC-SHA256 do corpo com o segredo do webhook (X-Webhook-Signature)",
+											"const segredo = pm.collectionVariables.get('webhook_secret');",
+											"pm.request.headers.upsert({key: 'X-Webhook-Signature', value: CryptoJS.HmacSHA256(pm.request.body.raw, segredo).toString(CryptoJS.enc.Hex)});"
+										]
+									}
+								}
+							]
 						}
 					]
 				},
@@ -1027,6 +1053,12 @@
 					"response": []
 				}
 			]
+		}
+	],
+	"variable": [
+		{
+			"key": "webhook_secret",
+			"value": "segredo-local-nao-usar-em-producao"
 		}
 	]
 }

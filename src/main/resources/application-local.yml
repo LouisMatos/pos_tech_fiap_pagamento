@@ -61,3 +61,6 @@ spring:
    console:
      enabled: true
    path: /h2-console
+
+webhook:
+  secret: segredo-local-nao-usar-em-producao

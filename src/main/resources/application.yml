@@ -59,3 +59,7 @@ mq:
     key:
       pedidos: pedidos-key
       statuspedidos: status-pedidos-key
+
+# HMAC do webhook (X-Webhook-Signature). Sem default: sem WEBHOOK_SECRET o boot falha.
+webhook:
+  secret: ${WEBHOOK_SECRET}
