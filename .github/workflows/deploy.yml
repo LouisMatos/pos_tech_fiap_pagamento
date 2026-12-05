@@ -126,15 +126,8 @@ jobs:
         run: |
           kubectl apply -k k8s/overlays/${{ inputs.environment }}
 
-      - name: Wait for Ingress
-        run: |
-          kubectl wait --for=condition=Programmed ingress/jlapp-pagamento-ingress -n default --timeout=180s
-
       - name: Smoke test rollout
         run: |
           kubectl rollout status deployment/jlapp-pagamento-deployment -n default --timeout=300s
-
-      - name: Smoke test
-        run: |
-          ALB_HOST=$(kubectl get ingress jlapp-pagamento-ingress -n default -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
-          curl -sf --max-time 10 -X POST "http://${ALB_HOST}/api/v1/webhook" -H 'Content-Type: application/json' -d '{}' -o /dev/null
+          # ALB e interno (atras do API Gateway): o runner nao alcanca; a readiness
+          # do rollout e o healthcheck do ALB sao a checagem aqui.
