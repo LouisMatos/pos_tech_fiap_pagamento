@@ -14,30 +14,8 @@ spring:
   main:
     banner-mode: "CONSOLE"   # por algum motivo tem que ser entre aspas duplas
     allow-bean-definition-overriding: true   
-  data:
-    mongodb:
-      # em k8s, SPRING_DATA_MONGODB_URI vem do secret pagamento-db-secret
-      # (StatefulSet local em dev, DocumentDB em hom/prod - ver Deployment)
-      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/jlapp-pagamento}
-  
   rabbitmq:
     host: localhost
     port: 5672
     username: luis
     password: teste123
-    virtual-host: /
-    listener:
-      simple:
-        default-requeue-rejected: false
-
-
-mq:
-  queues:
-    pedidos: pedidos-mq
-    statuspedidos: status-pedidos-mq
-  exchanges:
-    direct: direct-exchange
-  routing:
-    key:
-      pedidos: pedidos-key
-      statuspedidos: status-pedidos-key
