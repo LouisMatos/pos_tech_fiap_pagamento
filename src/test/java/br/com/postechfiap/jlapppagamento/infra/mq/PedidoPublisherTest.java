@@ -1,24 +1,23 @@
 package br.com.postechfiap.jlapppagamento.infra.mq;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.rabbit.core.RabbitOperations;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener;
-import org.springframework.test.context.TestExecutionListeners;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import br.com.postechfiap.jlapppagamento.domain.pagamento.dto.EventoPedidoDTO;
 
-@SpringBootTest
-@TestExecutionListeners(MockitoTestExecutionListener.class)
-public class PedidoPublisherTest {
+@ExtendWith(MockitoExtension.class)
+class PedidoPublisherTest {
 
   @Mock
   private RabbitTemplate rabbitTemplate;
@@ -30,23 +29,21 @@ public class PedidoPublisherTest {
   private PedidoPublisher pedidoPublisher;
 
   @Test
-  public void shouldSendEventToQueue() throws JsonProcessingException {
-    EventoPedidoDTO eventoPedidoDTO = new EventoPedidoDTO();
-    when(statusPedidoQueue.getName()).thenReturn("testQueue");
+  @SuppressWarnings("unchecked")
+  void sendPublicaEAguardaConfirmDoBroker() throws JsonProcessingException {
+    when(statusPedidoQueue.getName()).thenReturn("status-pedidos-mq");
+    when(rabbitTemplate.invoke(any(RabbitOperations.OperationsCallback.class)))
+        .thenAnswer(inv -> ((RabbitOperations.OperationsCallback<Object>) inv.getArgument(0))
+            .doInRabbit(rabbitTemplate));
 
-    pedidoPublisher.send(eventoPedidoDTO);
+    pedidoPublisher.send(new EventoPedidoDTO());
 
-    verify(rabbitTemplate).convertAndSend(any(String.class), any(String.class));
+    verify(rabbitTemplate).convertAndSend(eq("status-pedidos-mq"), any(String.class));
+    verify(rabbitTemplate).waitForConfirmsOrDie(PedidoPublisher.TIMEOUT_CONFIRM_MS);
   }
 
   @Test
-  public void shouldConvertEventToJSON() throws JsonProcessingException {
-    EventoPedidoDTO eventoPedidoDTO = new EventoPedidoDTO();
-
-    String json = pedidoPublisher.convertIntoJson(eventoPedidoDTO);
-
-    assertNotNull(json);
-    assertTrue(json.contains("\"id\":null")); // assuming id is a field in EventoPedidoDTO
+  void convertIntoJsonSerializaEvento() throws JsonProcessingException {
+    assertTrue(pedidoPublisher.convertIntoJson(new EventoPedidoDTO()).contains("\"id\":null"));
   }
 }
-

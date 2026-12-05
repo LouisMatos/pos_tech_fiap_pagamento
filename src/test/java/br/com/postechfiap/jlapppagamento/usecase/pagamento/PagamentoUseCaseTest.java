@@ -1,28 +1,27 @@
 package br.com.postechfiap.jlapppagamento.usecase.pagamento;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener;
-import org.springframework.test.context.TestExecutionListeners;
-import br.com.postechfiap.jlapppagamento.domain.enums.Estado;
-import br.com.postechfiap.jlapppagamento.domain.enums.StatusPagamento;
+import org.mockito.junit.jupiter.MockitoExtension;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import br.com.postechfiap.jlapppagamento.domain.pagamento.dto.EventoPedidoDTO;
 import br.com.postechfiap.jlapppagamento.domain.pagamento.gateway.IPagamentoGateway;
 import br.com.postechfiap.jlapppagamento.shared.logger.log.Logger;
 
-@SpringBootTest
-@TestExecutionListeners(MockitoTestExecutionListener.class)
-public class PagamentoUseCaseTest {
+@ExtendWith(MockitoExtension.class)
+class PagamentoUseCaseTest {
+
+  private static final String EVENTO = "{\"id\": 11, \"numeroPedido\": \"IXUHGD\","
+      + " \"statusPagamento\": \"AGUARDANDO\", \"estado\": \"RECEBIDO\","
+      + " \"dataPedido\": [2024, 5, 18, 21, 50, 28, 69400700], \"valorPedido\": 169.17}";
 
   @Mock
   private IPagamentoGateway pagamentoGateway;
@@ -34,48 +33,38 @@ public class PagamentoUseCaseTest {
   private PagamentoUseCase pagamentoUseCase;
 
   @Test
-  public void shouldLogInfoWhenPaymentOrderProcessedSuccessfully() {
-    String message = "testMessage";
-    when(pagamentoGateway.inserir(any())).thenReturn(createFakeEventoPedidoDTO());
+  void processarPedidoInsereQuandoPedidoNovo() throws JsonProcessingException {
+    when(pagamentoGateway.existePedido("IXUHGD")).thenReturn(false);
 
-    pagamentoUseCase.processarPedido(message);
+    pagamentoUseCase.processarPedido(EVENTO);
 
-    verify(log, times(0)).info(any(String.class), any(EventoPedidoDTO.class));
+    ArgumentCaptor<EventoPedidoDTO> dto = ArgumentCaptor.forClass(EventoPedidoDTO.class);
+    verify(pagamentoGateway).inserir(dto.capture());
+    org.junit.jupiter.api.Assertions.assertEquals("IXUHGD", dto.getValue().getNumeroPedido());
   }
 
   @Test
-  public void shouldReturnTrueWhenPaymentOrderProcessedSuccessfully() {
-    String message = "{\r\n" + "    \"id\": 11,\r\n" + "    \"numeroPedido\": \"IXUHGD\",\r\n"
-        + "    \"statusPagamento\": \"AGUARDANDO\",\r\n" + "    \"estado\": \"RECEBIDO\",\r\n"
-        + "    \"dataPedido\": [\r\n" + "        2024,\r\n" + "        5,\r\n" + "        18,\r\n"
-        + "        21,\r\n" + "        50,\r\n" + "        28,\r\n" + "        69400700\r\n"
-        + "    ],\r\n" + "    \"valorPedido\": 169.17\r\n" + "}";
-    when(pagamentoGateway.inserir(any())).thenReturn(createFakeEventoPedidoDTO());
+  void processarPedidoIgnoraMensagemRepetida() throws JsonProcessingException {
+    when(pagamentoGateway.existePedido("IXUHGD")).thenReturn(true);
 
-    boolean result = pagamentoUseCase.processarPedido(message);
+    pagamentoUseCase.processarPedido(EVENTO);
 
-    assertTrue(result);
+    verify(pagamentoGateway, never()).inserir(any());
   }
 
   @Test
-  public void shouldHandleJsonProcessingException() {
-    String message = "invalidJsonMessage";
+  void processarPedidoAceitaCampoDesconhecido() throws JsonProcessingException {
+    String comCampoNovo = EVENTO.replace("{\"id\": 11,", "{\"id\": 11, \"campoNovo\": \"x\",");
 
-    boolean result = pagamentoUseCase.processarPedido(message);
+    pagamentoUseCase.processarPedido(comCampoNovo);
 
-    assertFalse(result);
+    verify(pagamentoGateway).inserir(any());
   }
 
-  public EventoPedidoDTO createFakeEventoPedidoDTO() {
-    EventoPedidoDTO eventoPedidoDTO = new EventoPedidoDTO();
-    eventoPedidoDTO.setIdMongoDB("f46dd524-d9d4-4ae6-ad94-ef6e1e93e2e1");
-    eventoPedidoDTO.setId(1L);
-    eventoPedidoDTO.setNumeroPedido("IXUHGD");
-    eventoPedidoDTO.setStatusPagamento(StatusPagamento.APROVADO);
-    eventoPedidoDTO.setEstado(Estado.RECEBIDO);
-    eventoPedidoDTO.setDataPedido(LocalDateTime.parse("2024-05-18T21:50:28.0694007"));
-    eventoPedidoDTO.setValorPedido(new BigDecimal(169.17));
-
-    return eventoPedidoDTO;
+  @Test
+  void processarPedidoPropagaJsonInvalidoParaIrParaDlq() {
+    assertThrows(JsonProcessingException.class,
+        () -> pagamentoUseCase.processarPedido("invalidJsonMessage"));
+    verify(pagamentoGateway, never()).inserir(any());
   }
 }

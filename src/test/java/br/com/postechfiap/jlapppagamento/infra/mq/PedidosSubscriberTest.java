@@ -1,21 +1,19 @@
 package br.com.postechfiap.jlapppagamento.infra.mq;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener;
-import org.springframework.test.context.TestExecutionListeners;
+import org.mockito.junit.jupiter.MockitoExtension;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import br.com.postechfiap.jlapppagamento.shared.logger.log.Logger;
 import br.com.postechfiap.jlapppagamento.usecase.pagamento.PagamentoUseCase;
 
-@SpringBootTest
-@TestExecutionListeners(MockitoTestExecutionListener.class)
-public class PedidosSubscriberTest {
+@ExtendWith(MockitoExtension.class)
+class PedidosSubscriberTest {
 
   @Mock
   private PagamentoUseCase pagamentoUseCase;
@@ -27,32 +25,16 @@ public class PedidosSubscriberTest {
   private PedidosSubscriber pedidosSubscriber;
 
   @Test
-  public void shouldLogInfoWhenMessageReceived() {
-    String message = "testMessage";
-    when(pagamentoUseCase.processarPedido(message)).thenReturn(true);
+  void receiveDelegaParaOUseCase() throws JsonProcessingException {
+    pedidosSubscriber.receive("msg");
 
-    pedidosSubscriber.receive(message);
-
-    verify(log, times(2)).info(any(String.class), any(String.class));
+    verify(pagamentoUseCase).processarPedido("msg");
   }
 
   @Test
-  public void shouldProcessMessageSuccessfully() {
-    String message = "testMessage";
-    when(pagamentoUseCase.processarPedido(message)).thenReturn(true);
+  void receiveNaoEngoleFalha() throws JsonProcessingException {
+    doThrow(new IllegalStateException("banco fora")).when(pagamentoUseCase).processarPedido("msg");
 
-    pedidosSubscriber.receive(message);
-
-    verify(log).info("Evendo de pedido foi processado com sucesso: {}", message);
-  }
-
-  @Test
-  public void shouldLogErrorWhenMessageProcessingFails() {
-    String message = "testMessage";
-    when(pagamentoUseCase.processarPedido(message)).thenReturn(false);
-
-    pedidosSubscriber.receive(message);
-
-    verify(log).error("Erro ao processar pedido: {}", message);
+    assertThrows(IllegalStateException.class, () -> pedidosSubscriber.receive("msg"));
   }
 }

@@ -13,13 +13,20 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PedidoPublisher {
 
+  static final long TIMEOUT_CONFIRM_MS = 5000;
+
   private final RabbitTemplate rabbitTemplate;
   private final Queue statusPedidoQueue;
 
-
+  // Publisher confirm (spring.rabbitmq.publisher-confirm-type=simple): nack ou timeout vira
+  // exceção para quem chamou, em vez de sucesso silencioso.
   public void send(EventoPedidoDTO eventoPedidoDTO) throws JsonProcessingException {
     String json = convertIntoJson(eventoPedidoDTO);
-    rabbitTemplate.convertAndSend(statusPedidoQueue.getName(), json);
+    rabbitTemplate.invoke(ops -> {
+      ops.convertAndSend(statusPedidoQueue.getName(), json);
+      ops.waitForConfirmsOrDie(TIMEOUT_CONFIRM_MS);
+      return null;
+    });
   }
 
   public String convertIntoJson(EventoPedidoDTO eventoPedidoDTO) throws JsonProcessingException {
@@ -27,6 +34,5 @@ public class PedidoPublisher {
     mapper.registerModule(new JavaTimeModule());
     return mapper.writeValueAsString(eventoPedidoDTO);
   }
-
 
 }

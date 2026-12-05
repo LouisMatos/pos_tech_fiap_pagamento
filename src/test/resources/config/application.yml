@@ -1,3 +1,8 @@
 # So nos testes (classpath:/config/ tem precedencia sobre o application.yml de main)
 webhook:
   secret: segredo-de-teste
+spring:
+  data:
+    mongodb:
+      # sem Mongo nos testes: o índice único é criado no boot real
+      auto-index-creation: false

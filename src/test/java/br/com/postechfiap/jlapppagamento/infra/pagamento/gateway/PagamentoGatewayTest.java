@@ -57,4 +57,11 @@ public class PagamentoGatewayTest {
 
     verify(log).info(any(String.class));
   }
+
+  @Test
+  public void existePedidoConsultaPorNumeroPedido() {
+    when(pedidoRepository.existsByNumeroPedido("IXUHGD")).thenReturn(true);
+
+    org.junit.jupiter.api.Assertions.assertTrue(pagamentoGateway.existePedido("IXUHGD"));
+  }
 }

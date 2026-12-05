@@ -2,7 +2,7 @@ package br.com.postechfiap.jlapppagamento.usecase.pagamento;
 
 import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import br.com.postechfiap.jlapppagamento.domain.pagamento.dto.EventoPedidoDTO;
@@ -21,23 +21,23 @@ public class PagamentoUseCase {
     this.log = log;
   }
 
-  public boolean processarPedido(String message) {
+  // Idempotente por numeroPedido: mensagem repetida (redelivery, publish duplicado) é confirmada
+  // sem efeito. Falha de parse ou de banco sobe para o listener (retry e depois DLQ).
+  public void processarPedido(String message) throws JsonProcessingException {
     ObjectMapper mapper = new ObjectMapper();
     mapper.registerModule(new JavaTimeModule());
+    mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    try {
-      EventoPedidoDTO eventoPedidoDTO = mapper.readValue(message, EventoPedidoDTO.class);
+    EventoPedidoDTO eventoPedidoDTO = mapper.readValue(message, EventoPedidoDTO.class);
 
-      EventoPedidoDTO dto = pagamentoGateway.inserir(eventoPedidoDTO);
-
-      log.info("Pedido de pagamento recebido e processado com sucesso: {}", dto);
-    } catch (JsonMappingException e) {
-      return false;
-    } catch (JsonProcessingException e) {
-      return false;
+    if (pagamentoGateway.existePedido(eventoPedidoDTO.getNumeroPedido())) {
+      log.info("Pedido {} já recebido antes: mensagem repetida ignorada.",
+          eventoPedidoDTO.getNumeroPedido());
+      return;
     }
 
-    return true;
+    EventoPedidoDTO dto = pagamentoGateway.inserir(eventoPedidoDTO);
+    log.info("Pedido de pagamento recebido e processado com sucesso: {}", dto);
   }
 
 }

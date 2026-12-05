@@ -10,4 +10,6 @@ public interface PedidoRepository extends MongoRepository<PedidoSchema, String> 
 
   Optional<PedidoSchema> findByNumeroPedido(String numero_pedido);
 
+  boolean existsByNumeroPedido(String numeroPedido);
+
 }

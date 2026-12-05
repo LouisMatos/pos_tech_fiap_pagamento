@@ -20,11 +20,22 @@ spring:
       # em k8s, SPRING_DATA_MONGODB_URI vem do secret pagamento-db-secret
       # (StatefulSet local em dev, DocumentDB em hom/prod - ver Deployment)
       uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/jlapp-pagamento}
+      # cria o índice único de numeroPedido (idempotência do consumo)
+      auto-index-creation: true
   rabbitmq:
     virtual-host: /
+    # nack/timeout do broker vira exceção no publish (PedidoPublisher)
+    publisher-confirm-type: simple
     listener:
       simple:
+        prefetch: 10
+        # sem requeue: esgotado o retry a mensagem vai para a DLQ da fila
         default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1s
+          multiplier: 2
 
 
 management:
@@ -48,17 +59,12 @@ jlapp:
     hom-url: http://localhost:8070
     prod-url: https://localhost:8070
 
-# Nomes de filas valem para todos os envs (dev/hom/prod); so a conexao muda por profile/env var
+# Nomes de filas valem para todos os envs (dev/hom/prod); so a conexao muda por profile/env var.
+# Topologia (DLQ, exchange default) em docs/ai/contratos.md do workspace.
 mq:
   queues:
     pedidos: pedidos-mq
     statuspedidos: status-pedidos-mq
-  exchanges:
-    direct: direct-exchange
-  routing:
-    key:
-      pedidos: pedidos-key
-      statuspedidos: status-pedidos-key
 
 # HMAC do webhook (X-Webhook-Signature). Sem default: sem WEBHOOK_SECRET o boot falha.
 webhook:

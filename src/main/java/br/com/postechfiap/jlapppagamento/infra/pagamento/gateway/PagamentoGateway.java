@@ -50,6 +50,9 @@ public class PagamentoGateway implements IPagamentoGateway {
     return PedidoMapper.toPedidoPagamentoDTO(pedidoSchema);
   }
 
-
+  @Override
+  public boolean existePedido(String numeroPedido) {
+    return pedidoRepository.existsByNumeroPedido(numeroPedido);
+  }
 
 }

@@ -10,4 +10,6 @@ public interface IPagamentoGateway {
 
   public EventoPedidoDTO atualizar(EventoPedidoDTO eventoPedidoDTO);
 
+  public boolean existePedido(String numeroPedido);
+
 }
