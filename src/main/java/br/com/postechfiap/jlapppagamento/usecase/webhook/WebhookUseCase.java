@@ -39,7 +39,9 @@ public class WebhookUseCase {
 
   public void recuperandoEventoWebhook(WebhookDTO webhookDTO) {
 
-    log.info("Evento webhook recebido! Evento: {}", webhookDTO.toString());
+    // sem o payload no log (dados de pagamento): só identificadores
+    log.info("Evento webhook recebido! notificação {}, tipo {}", webhookDTO.getIdNotificacao(),
+        webhookDTO.getTipoEvento());
 
     String tipoEvento = webhookDTO.getTipoEvento();
 

@@ -56,7 +56,10 @@ public class WebhookUseCaseTest {
 
     webhookUseCase.recuperandoEventoWebhook(webhookDTO);
 
-    verify(log, times(5)).info(any(String.class), any(String.class));
+    // payload do webhook (dados de pagamento) não vai para o log: só os identificadores
+    verify(log).info("Evento webhook recebido! notificação {}, tipo {}",
+        webhookDTO.getIdNotificacao(), webhookDTO.getTipoEvento());
+    verify(log, times(4)).info(any(String.class), any(String.class));
   }
 
   @Test

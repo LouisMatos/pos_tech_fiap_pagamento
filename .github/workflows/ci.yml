@@ -13,9 +13,7 @@ on:
       - "docs/**"
 
 permissions:
-  contents: write
-  id-token: write   # necessario para OIDC (aws-actions/configure-aws-credentials)
-  pull-requests: write
+  contents: read   # o resto por job: id-token só onde assume role AWS
 
 jobs:
 
@@ -50,6 +48,9 @@ jobs:
         run: mvn package -DskipTests
 
   publish:
+    permissions:
+      contents: read
+      id-token: write
     if: github.event_name == 'push'
     # imagem arm64 nativa: nodes (t4g) e Lambda de todos os ambientes sao Graviton
     runs-on: ubuntu-24.04-arm
@@ -78,7 +79,7 @@ jobs:
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
       - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@0.28.0
         with:
           image-ref: ${{ steps.image.outputs.image }}
           severity: 'CRITICAL,HIGH'
@@ -90,6 +91,9 @@ jobs:
 
   # PR automatico feature/* -> develop, apos os gates (unit-test+build) passarem.
   open-pr-to-develop:
+    permissions:
+      contents: read
+      pull-requests: write
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')
     needs: [unit-test, build]
     runs-on: ubuntu-latest
@@ -112,6 +116,9 @@ jobs:
 
   # Merge em develop: resolve/cria release/N ativa e abre PR develop -> release/N.
   open-pr-to-release:
+    permissions:
+      contents: write   # cria e faz push de release/N
+      pull-requests: write
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     needs: [unit-test, build]
     runs-on: ubuntu-latest
@@ -164,6 +171,9 @@ jobs:
   # Valida "pacote" antes de abrir PR pra master: imagem precisa existir no ECR
   # (Trivy ja bloqueou dentro do job publish caso houvesse CRITICAL/HIGH).
   validate-package:
+    permissions:
+      contents: read
+      id-token: write
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
     needs: publish
     runs-on: ubuntu-latest
@@ -181,6 +191,9 @@ jobs:
 
   # Merge em release/N com pacote validado: abre PR release/N -> master.
   open-pr-to-master:
+    permissions:
+      contents: read
+      pull-requests: write
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
     needs: validate-package
     runs-on: ubuntu-latest

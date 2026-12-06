@@ -20,13 +20,18 @@ on:
         required: true
 
 permissions:
-  contents: read
-  id-token: write
+  contents: read   # o resto por job: id-token só onde assume role AWS
 
 jobs:
   deploy:
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
+    # input do usuário vai por env, nunca interpolado direto no script (injeção de shell)
+    env:
+      IMAGE_TAG: ${{ inputs.image_tag }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -43,7 +48,7 @@ jobs:
 
       - name: Confirma imagem existe no ECR
         run: |
-          aws ecr describe-images --repository-name jlapp-pagamento --image-ids imageTag="${{ inputs.image_tag }}" > /dev/null
+          aws ecr describe-images --repository-name jlapp-pagamento --image-ids imageTag="$IMAGE_TAG" > /dev/null
 
       - name: Install kubectl
         uses: azure/setup-kubectl@v4
@@ -120,7 +125,7 @@ jobs:
         run: |
           IMAGE_REPO="${{ steps.login-ecr.outputs.registry }}/jlapp-pagamento"
           cd k8s/overlays/${{ inputs.environment }}
-          kustomize edit set image "jlapp-pagamento=${IMAGE_REPO}:${{ inputs.image_tag }}"
+          kustomize edit set image "jlapp-pagamento=${IMAGE_REPO}:${IMAGE_TAG}"
 
       - name: Deploy via Kustomize
         run: |
