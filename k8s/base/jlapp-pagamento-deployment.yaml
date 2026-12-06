@@ -53,7 +53,7 @@ spec:
           periodSeconds: 20
         env:
           - name: JAVA_TOOL_OPTIONS
-            value: "-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xshare:auto"
+            value: "-XX:MaxRAMPercentage=75 -XX:+UseSerialGC"
           # URI unica: Spring Boot ignora host/port/username/password quando
           # spring.data.mongodb.uri esta presente (ver application-dev.yml).
           # dev: aponta pro StatefulSet mongodb do overlay dev.
