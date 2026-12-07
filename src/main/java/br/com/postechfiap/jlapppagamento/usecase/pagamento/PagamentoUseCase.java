@@ -29,6 +29,10 @@ public class PagamentoUseCase {
     mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     EventoPedidoDTO eventoPedidoDTO = mapper.readValue(message, EventoPedidoDTO.class);
+    // sem numeroPedido não há como deduplicar: vai para a DLQ
+    if (eventoPedidoDTO.getNumeroPedido() == null || eventoPedidoDTO.getNumeroPedido().isBlank()) {
+      throw new IllegalArgumentException("Evento de pedido sem numeroPedido");
+    }
 
     if (pagamentoGateway.existePedido(eventoPedidoDTO.getNumeroPedido())) {
       log.info("Pedido {} já recebido antes: mensagem repetida ignorada.",

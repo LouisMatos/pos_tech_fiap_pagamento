@@ -63,14 +63,16 @@ jobs:
         run: |
           set -euo pipefail
           ENV="${{ inputs.environment }}"
-          MQ_SECRET=$(aws secretsmanager get-secret-value --secret-id "jlapp-cluster-${ENV}-mq-mq-credentials" --query SecretString --output text)
+          # dev: RabbitMQ no cluster (enable_mq=false); o shared-mq-secret vem do deploy-services-dev.sh
+          MQ_SECRET=""
+          [ "${ENV}" = "dev" ] || MQ_SECRET=$(aws secretsmanager get-secret-value --secret-id "jlapp-cluster-${ENV}-mq-mq-credentials" --query SecretString --output text)
 
           echo "::add-mask::$(echo "$MQ_SECRET" | jq -r .host)"
           echo "::add-mask::$(echo "$MQ_SECRET" | jq -r .port)"
           echo "::add-mask::$(echo "$MQ_SECRET" | jq -r .username)"
           echo "::add-mask::$(echo "$MQ_SECRET" | jq -r .password)"
 
-          kubectl create secret generic shared-mq-secret \
+          [ "${ENV}" = "dev" ] || kubectl create secret generic shared-mq-secret \
             --from-literal=host="$(echo "$MQ_SECRET" | jq -r .host)" \
             --from-literal=port="$(echo "$MQ_SECRET" | jq -r .port)" \
             --from-literal=username="$(echo "$MQ_SECRET" | jq -r .username)" \
